@@ -1,0 +1,795 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Diseñador de Casas 2D — Todo en una sola página</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        :root {
+            --bg: #0b1220;
+            --panel: #0f172a;
+            --panel2: #0b1220;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --primary: #2563eb;
+            --primary-2: #1d4ed8;
+            --border: rgba(255,255,255,.10);
+            --danger: #ef4444;
+            --ok: #10b981;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html, body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 system-ui,Segoe UI,Roboto,Arial
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(16,24,40,.6);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 10
+        }
+
+            header .brand {
+                font-weight: 700
+            }
+
+            header .badges {
+                display: flex;
+                gap: 10px;
+                font-size: 12px;
+                color: var(--muted)
+            }
+
+        main {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 14px;
+            padding: 14px;
+            height: calc(100vh - 50px)
+        }
+
+        aside {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            overflow: auto
+        }
+
+        .group {
+            margin: 10px 0 14px
+        }
+
+            .group h4 {
+                margin: 0 0 8px;
+                font-size: 13px;
+                color: var(--muted);
+                font-weight: 700
+            }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #1f2937;
+            border: 1px solid var(--border);
+            color: #e5e7eb;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%
+        }
+
+            .btn:hover {
+                background: #263246
+            }
+
+            .btn.primary {
+                background: var(--primary);
+                border-color: transparent
+            }
+
+                .btn.primary:hover {
+                    background: var(--primary-2)
+                }
+
+            .btn.danger {
+                background: #3a1b29;
+                border-color: transparent;
+                color: #fecaca
+            }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 9px;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: #e5e7eb
+        }
+
+        .check {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 13px;
+            color: #c7d2fe
+        }
+
+        #stage {
+            position: relative;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden
+        }
+
+        #board {
+            width: 100%;
+            height: 100%
+        }
+
+        #stats p {
+            margin: .2rem 0;
+            font-size: 13px;
+            color: #d4d4d8
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        th, td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            text-align: left
+        }
+
+        th {
+            color: #cbd5e1;
+            font-size: 12px
+        }
+
+        .right {
+            text-align: right
+        }
+
+        .muted {
+            color: #94a3b8
+        }
+
+        .small {
+            font-size: 12px
+        }
+
+        .item-tip {
+            font-size: 12px;
+            color: #a3a3a3;
+            margin-top: 6px
+        }
+
+        .legend {
+            font-size: 12px;
+            color: #a1a1aa
+        }
+
+        #autosave-badge {
+            position: fixed;
+            bottom: 8px;
+            right: 10px;
+            font: 12px system-ui;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: #111827;
+            color: #a7f3d0;
+            border: 1px solid rgba(255,255,255,.08);
+            opacity: .0;
+            transition: opacity .25s;
+            z-index: 9999
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">DiseñadorCasas 2D · Editor único</div>
+        <div class="badges">
+            <div>📏 <span id="badge-scale">1 m = 40 px</span></div>
+            <div>🧱 <span id="badge-altura">Altura muro: 2.6 m</span></div>
+        </div>
+    </header>
+
+    <main>
+        <aside>
+            <!-- CONTROLES DE DIBUJO -->
+            <div class="group">
+                <h4>Elementos</h4>
+                <button class="btn" id="btn-add-room">🟦 Agregar cuarto</button>
+                <div style="height:6px"></div>
+                <button class="btn" id="btn-add-door">🚪 Agregar puerta</button>
+                <div style="height:6px"></div>
+                <button class="btn" id="btn-add-window">🪟 Agregar ventana</button>
+                <div class="item-tip">Clic para seleccionar · Arrastra para mover · <b>Supr</b> borra · <b>R</b> rota · <b>S</b> snap · <b>P</b> PNG · <b>Ctrl+Z/Y</b> deshacer/rehacer.</div>
+            </div>
+
+            <div class="group">
+                <div class="row">
+                    <div>
+                        <label>Escala (px/m)</label>
+                        <input type="number" id="inp-scale" value="40" min="5" step="1">
+                    </div>
+                    <div>
+                        <label>Altura muro (m)</label>
+                        <input type="number" id="inp-altura" value="2.6" step="0.1" min="1.8">
+                    </div>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <div>
+                        <label>Cobertura (m²/L)</label>
+                        <input type="number" id="inp-cobertura" value="10" step="1" min="3">
+                    </div>
+                    <div>
+                        <label>Manos</label>
+                        <input type="number" id="inp-manos" value="2" step="1" min="1">
+                    </div>
+                </div>
+                <div style="height:8px"></div>
+                <label class="check"><input type="checkbox" id="chk-snap" checked> Ajustar a cuadrícula</label>
+            </div>
+
+            <!-- EDICIÓN DEL SELECCIONADO -->
+            <div class="group">
+                <h4>Editar seleccionado</h4>
+                <div class="row">
+                    <div>
+                        <label>Ancho (m)</label>
+                        <input type="number" id="sel-w" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label>Alto (m)</label>
+                        <input type="number" id="sel-h" step="0.1" min="0">
+                    </div>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <div>
+                        <label>X (m)</label>
+                        <input type="number" id="sel-x" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label>Y (m)</label>
+                        <input type="number" id="sel-y" step="0.1" min="0">
+                    </div>
+                </div>
+                <div class="item-tip">Tipo: <span id="sel-type" class="muted">—</span></div>
+            </div>
+
+            <!-- ACCIONES -->
+            <div class="group">
+                <input id="inp-nomCasa" type="text" placeholder="Nombre de la casa (para guardar en API)">
+                <div style="height:8px"></div>
+                <button class="btn primary" id="btn-save">💾 Guardar en API (nueva)</button>
+                <div style="height:6px"></div>
+                <button class="btn" id="btn-replace">🔁 Actualizar casa seleccionada</button>
+                <div style="height:6px"></div>
+                <div class="row">
+                    <button class="btn" id="btn-export">⬇️ Exportar JSON</button>
+                    <button class="btn" id="btn-export-png">🖼️ Exportar PNG</button>
+                </div>
+                <div style="height:6px"></div>
+                <input type="file" id="file-import" accept="application/json" hidden>
+                <div class="row">
+                    <button class="btn" id="btn-import">⬆️ Importar JSON</button>
+                    <button class="btn" id="btn-clear">🗑️ Limpiar lienzo</button>
+                </div>
+                <div style="height:6px"></div>
+                <div class="row">
+                    <button class="btn" id="btn-undo">↩️ Deshacer</button>
+                    <button class="btn" id="btn-redo">↪️ Rehacer</button>
+                </div>
+            </div>
+
+            <!-- ESTADÍSTICAS -->
+            <div class="group" id="stats">
+                <h4>Lista de materiales (estimada)</h4>
+                <p>Área piso total: <b><span id="m2-total">0.00</span> m²</b></p>
+                <p>Perímetro (zócalos): <b><span id="perimetro">0.00</span> ml</b></p>
+                <p>Área muros (pintura): <b><span id="m2-muros">0.00</span> m²</b></p>
+                <p>Pintura estimada: <b><span id="litros">0.0</span> L</b></p>
+                <p>Puertas: <b><span id="n-doors">0</span></b> (<span id="m2-doors">0.00</span> m²)</p>
+                <p>Ventanas: <b><span id="n-windows">0</span></b> (<span id="m2-windows">0.00</span> m²)</p>
+            </div>
+
+            <!-- CASAS GUARDADAS -->
+            <div class="group">
+                <h4>Casas guardadas</h4>
+                <div class="small muted">Cárgalas al lienzo sin navegar. Si hay diseño local, se usa; si no, se arma desde la API.</div>
+                <div style="height:8px"></div>
+                <table>
+                    <thead><tr><th>#</th><th>Nombre</th><th class="right">Área (m²)</th><th class="right">Acciones</th></tr></thead>
+                    <tbody id="tb-casas"><tr><td colspan="4" class="muted" style="text-align:center">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </aside>
+
+        <section id="stage">
+            <canvas id="board"></canvas>
+            <div class="legend" style="position:absolute;bottom:6px;left:8px;">Cuadrícula: 1 m (línea fuerte) · 0.5 m (línea tenue)</div>
+        </section>
+    </main>
+
+    <div id="autosave-badge">✓ Auto-guardado</div>
+
+    <script>
+        /* =======================
+           Estado / utilidades
+        ======================= */
+        const board = document.getElementById('board');
+        const ctx = board.getContext('2d');
+        const $ = s => document.querySelector(s);
+        const fmt = n => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const badge = document.getElementById('autosave-badge');
+
+        const state = {
+            scale: 40, altura: 2.6, cobertura: 10, manos: 2, snap: true,
+            rooms: [], doors: [], windows: [],
+            sel: null, dragging: null, dragOff: { x: 0, y: 0 }, dragged: false,
+            casaSeleccionada: null // {id, nombre}
+        };
+        window.state = state;
+
+        function flashSaved() { badge.style.opacity = '1'; clearTimeout(badge._t); badge._t = setTimeout(() => badge.style.opacity = '0', 900); }
+
+        function resizeCanvas() {
+            board.width = document.getElementById('stage').clientWidth;
+            board.height = document.getElementById('stage').clientHeight;
+            draw();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        /* =======================
+           Dibujo
+        ======================= */
+        function drawGrid() {
+            const g = state.scale;
+            ctx.clearRect(0, 0, board.width, board.height);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, board.width, board.height);
+            ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+            for (let x = 0; x < board.width; x += g) { ctx.moveTo(x, 0); ctx.lineTo(x, board.height); }
+            for (let y = 0; y < board.height; y += g) { ctx.moveTo(0, y); ctx.lineTo(board.width, y); }
+            ctx.stroke();
+            ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,.03)';
+            for (let x = 0; x < board.width; x += g / 2) { ctx.moveTo(x, 0); ctx.lineTo(x, board.height); }
+            for (let y = 0; y < board.height; y += g / 2) { ctx.moveTo(0, y); ctx.lineTo(board.width, y); }
+            ctx.stroke();
+        }
+        function drawRect(r, style) {
+            ctx.fillStyle = style.fill;
+            ctx.strokeStyle = style.stroke;
+            ctx.lineWidth = 2;
+            ctx.setLineDash(style.dash || []);
+            ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h);
+            ctx.setLineDash([]);
+        }
+        function drawRooms() {
+            const style = { fill: 'rgba(37,99,235,.16)', stroke: 'rgba(99,102,241,.85)' };
+            state.rooms.forEach(r => {
+                drawRect(r, style);
+                ctx.fillStyle = '#e5e7eb'; ctx.font = '12px system-ui, sans-serif';
+                const m2 = ((r.w / state.scale) * (r.h / state.scale)).toFixed(2);
+                ctx.fillText(`${r.name} — ${m2} m²`, r.x + 6, r.y + 16);
+            });
+        }
+        function drawDoors() { const style = { fill: 'rgba(190,99,0,.35)', stroke: '#f59e0b', dash: [6, 4] }; state.doors.forEach(d => drawRect(d, style)); }
+        function drawWindows() { const style = { fill: 'rgba(0,185,190,.25)', stroke: '#22d3ee', dash: [2, 3] }; state.windows.forEach(w => drawRect(w, style)); }
+        function drawSelection() {
+            if (!state.sel) return;
+            const { type, idx } = state.sel;
+            const o = (type === 'room' ? state.rooms : type === 'door' ? state.doors : state.windows)[idx];
+            if (!o) return;
+            ctx.strokeStyle = '#fde047'; ctx.setLineDash([4, 3]); ctx.lineWidth = 2;
+            ctx.strokeRect(o.x + 0.5, o.y + 0.5, o.w, o.h);
+            ctx.setLineDash([]);
+        }
+        function draw() { drawGrid(); drawRooms(); drawDoors(); drawWindows(); drawSelection(); }
+        window.draw = draw;
+
+        /* =======================
+           Primitivas / selección
+        ======================= */
+        let seq = 1;
+        function addRoom() {
+            const s = state.scale, r = { id: seq++, name: `Hab ${seq - 1}`, x: 20 + Math.random() * 60, y: 20 + Math.random() * 60, w: 3 * s, h: 3 * s };
+            state.rooms.push(r); select('room', state.rooms.length - 1); recompute(); draw(); snapshotNow({ push: true });
+        }
+        function addDoor() { const s = state.scale, d = { x: 40, y: 40, w: 0.9 * s, h: 2.1 * s }; state.doors.push(d); select('door', state.doors.length - 1); recompute(); draw(); snapshotNow({ push: true }); }
+        function addWindow() { const s = state.scale, w = { x: 40, y: 40, w: 1.2 * s, h: 1.0 * s }; state.windows.push(w); select('window', state.windows.length - 1); recompute(); draw(); snapshotNow({ push: true }); }
+
+        function select(type, idx) {
+            state.sel = { type, idx };
+            const o = (type === 'room' ? state.rooms : type === 'door' ? state.doors : state.windows)[idx];
+            if (!o) return;
+            $('#sel-type').textContent = type;
+            $('#sel-w').value = +(o.w / state.scale).toFixed(2);
+            $('#sel-h').value = +(o.h / state.scale).toFixed(2);
+            $('#sel-x').value = +(o.x / state.scale).toFixed(2);
+            $('#sel-y').value = +(o.y / state.scale).toFixed(2);
+            draw();
+        }
+
+        function findAt(x, y) {
+            for (let i = state.windows.length - 1; i >= 0; i--) { const w = state.windows[i]; if (x >= w.x && y >= w.y && x <= w.x + w.w && y <= w.y + w.h) return { type: 'window', idx: i }; }
+            for (let i = state.doors.length - 1; i >= 0; i--) { const d = state.doors[i]; if (x >= d.x && y >= d.y && x <= d.x + d.w && y <= d.y + d.h) return { type: 'door', idx: i }; }
+            for (let i = state.rooms.length - 1; i >= 0; i--) { const r = state.rooms[i]; if (x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h) return { type: 'room', idx: i }; }
+            return null;
+        }
+
+        board.addEventListener('mousedown', e => {
+            const rect = board.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            const hit = findAt(x, y);
+            if (hit) {
+                select(hit.type, hit.idx);
+                const arr = hit.type === 'room' ? state.rooms : hit.type === 'door' ? state.doors : state.windows;
+                const o = arr[hit.idx];
+                state.dragging = { type: hit.type, idx: hit.idx };
+                state.dragOff.x = x - o.x; state.dragOff.y = y - o.y;
+                state.dragged = false;
+            } else {
+                state.sel = null; $('#sel-type').textContent = '—'; draw();
+            }
+        });
+        board.addEventListener('mousemove', e => {
+            if (!state.dragging) return;
+            const rect = board.getBoundingClientRect();
+            let nx = e.clientX - rect.left - state.dragOff.x;
+            let ny = e.clientY - rect.top - state.dragOff.y;
+            if (state.snap) { const g = state.scale / 2; nx = Math.round(nx / g) * g; ny = Math.round(ny / g) * g; }
+            const arr = state.dragging.type === 'room' ? state.rooms : state.dragging.type === 'door' ? state.doors : state.windows;
+            const o = arr[state.dragging.idx];
+            o.x = Math.max(0, Math.min(board.width - o.w, nx));
+            o.y = Math.max(0, Math.min(board.height - o.h, ny));
+            state.dragged = true;
+            select(state.dragging.type, state.dragging.idx);
+            draw();
+        });
+        window.addEventListener('mouseup', () => {
+            if (state.dragging && state.dragged) snapshotNow({ push: true });
+            state.dragging = null; state.dragged = false;
+        });
+        window.addEventListener('keydown', e => {
+            const k = e.key.toLowerCase();
+            if (e.ctrlKey && k === 'z') { e.preventDefault(); undo(); return; }
+            if (e.ctrlKey && k === 'y') { e.preventDefault(); redo(); return; }
+            if (!e.ctrlKey && (k === 'p')) { e.preventDefault(); exportPNG(); return; }
+            if (!e.ctrlKey && (k === 'r')) { e.preventDefault(); rotateSelected(); return; }
+            if (!e.ctrlKey && (k === 's')) { e.preventDefault(); state.snap = !state.snap; const c = $('#chk-snap'); if (c) c.checked = state.snap; snapshotNow({ push: true }); return; }
+            if ((k === 'delete' || k === 'backspace') && state.sel) {
+                const { type, idx } = state.sel;
+                const arr = type === 'room' ? state.rooms : type === 'door' ? state.doors : state.windows;
+                arr.splice(idx, 1); state.sel = null; $('#sel-type').textContent = '—'; recompute(); draw(); snapshotNow({ push: true });
+            }
+        });
+
+        /* edición por inputs */
+        ['sel-w', 'sel-h', 'sel-x', 'sel-y'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                if (!state.sel) return;
+                const { type, idx } = state.sel;
+                const obj = (type === 'room' ? state.rooms : type === 'door' ? state.doors : state.windows)[idx];
+                const s = state.scale;
+                const w = parseFloat($('#sel-w').value) || 0, h = parseFloat($('#sel-h').value) || 0;
+                const x = parseFloat($('#sel-x').value) || 0, y = parseFloat($('#sel-y').value) || 0;
+                obj.w = Math.max(0.1 * s, w * s);
+                obj.h = Math.max(0.1 * s, h * s);
+                obj.x = Math.max(0, x * s);
+                obj.y = Math.max(0, y * s);
+                recompute(); draw();
+            });
+        });
+        ['sel-w', 'sel-h', 'sel-x', 'sel-y'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => snapshotNow({ push: true }));
+        });
+
+        /* =======================
+           Cálculos materiales
+        ======================= */
+        function recompute() {
+            let totalM2 = 0, per = 0, m2Doors = 0, m2Windows = 0;
+            state.rooms.forEach(r => { totalM2 += (r.w / state.scale) * (r.h / state.scale); per += 2 * ((r.w / state.scale) + (r.h / state.scale)); });
+            state.doors.forEach(d => { m2Doors += (d.w / state.scale) * (d.h / state.scale); });
+            state.windows.forEach(w => { m2Windows += (w.w / state.scale) * (w.h / state.scale); });
+            let m2Muros = Math.max(per * state.altura - (m2Doors + m2Windows), 0);
+            const litros = (m2Muros * state.manos) / Math.max(1, state.cobertura);
+
+            $('#m2-total').textContent = fmt(totalM2);
+            $('#perimetro').textContent = fmt(per);
+            $('#m2-muros').textContent = fmt(m2Muros);
+            $('#litros').textContent = litros.toFixed(1);
+            $('#n-doors').textContent = state.doors.length;
+            $('#n-windows').textContent = state.windows.length;
+            $('#m2-doors').textContent = fmt(m2Doors);
+            $('#m2-windows').textContent = fmt(m2Windows);
+        }
+        window.recompute = recompute;
+
+        /* =======================
+           Export / Import / PNG / Rotar / Limpiar
+        ======================= */
+        function exportJSON() {
+            const data = {
+                meta: { scale: state.scale, altura: state.altura, cobertura: state.cobertura, manos: state.manos, version: 1 },
+                rooms: state.rooms.map(r => ({ name: r.name, x: +(r.x / state.scale).toFixed(2), y: +(r.y / state.scale).toFixed(2), w: +(r.w / state.scale).toFixed(2), h: +(r.h / state.scale).toFixed(2) })),
+                doors: state.doors.map(d => ({ x: +(d.x / state.scale).toFixed(2), y: +(d.y / state.scale).toFixed(2), w: +(d.w / state.scale).toFixed(2), h: +(d.h / state.scale).toFixed(2) })),
+                windows: state.windows.map(w => ({ x: +(w.x / state.scale).toFixed(2), y: +(w.y / state.scale).toFixed(2), w: +(w.w / state.scale).toFixed(2), h: +(w.h / state.scale).toFixed(2) }))
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'casa.json'; a.click(); URL.revokeObjectURL(a.href);
+        }
+        function importJSON(file) {
+            const fr = new FileReader();
+            fr.onload = () => {
+                try {
+                    const j = JSON.parse(fr.result);
+                    state.scale = Number(j.meta?.scale || state.scale); $('#inp-scale').value = state.scale;
+                    state.altura = Number(j.meta?.altura || state.altura); $('#inp-altura').value = state.altura;
+                    state.cobertura = Number(j.meta?.cobertura || state.cobertura); $('#inp-cobertura').value = state.cobertura;
+                    state.manos = Number(j.meta?.manos || state.manos); $('#inp-manos').value = state.manos;
+                    const S = state.scale;
+                    state.rooms = (j.rooms || []).map((r, i) => ({ id: ++seq, name: r.name || `Hab ${i + 1}`, x: Math.round((r.x || 0) * S), y: Math.round((r.y || 0) * S), w: Math.round((r.w || 3) * S), h: Math.round((r.h || 3) * S) }));
+                    state.doors = (j.doors || []).map(d => ({ x: Math.round((d.x || 0) * S), y: Math.round((d.y || 0) * S), w: Math.round((d.w || 1) * S), h: Math.round((d.h || 2) * S) }));
+                    state.windows = (j.windows || []).map(w => ({ x: Math.round((w.x || 0) * S), y: Math.round((w.y || 0) * S), w: Math.round((w.w || 1) * S), h: Math.round((w.h || 1) * S) }));
+                    refreshBadges(); recompute(); draw(); snapshotNow({ push: true });
+                } catch { alert('JSON inválido'); }
+            };
+            fr.readAsText(file);
+        }
+        function clearAll() { if (confirm('¿Limpiar todo el lienzo?')) { state.rooms = []; state.doors = []; state.windows = []; state.sel = null; recompute(); draw(); snapshotNow({ push: true }); } }
+        function exportPNG() { try { const url = board.toDataURL('image/png'); const a = document.createElement('a'); a.href = url; a.download = 'plano.png'; a.click(); } catch { alert('No se pudo exportar PNG'); } }
+        function rotateSelected() {
+            if (!state.sel) return;
+            const { type, idx } = state.sel;
+            const arr = (type === 'room' ? state.rooms : type === 'door' ? state.doors : state.windows);
+            const o = arr[idx]; if (!o) return;
+            const t = o.w; o.w = o.h; o.h = t;
+            o.x = Math.max(0, Math.min(board.width - o.w, o.x));
+            o.y = Math.max(0, Math.min(board.height - o.h, o.y));
+            recompute(); draw(); snapshotNow({ push: true });
+        }
+
+        /* =======================
+           API (misma URL)
+        ======================= */
+        const BASE = window.location.origin + '/';
+        const API = { casas: BASE + 'api/casas', habs: BASE + 'api/habitaciones' };
+
+        async function saveToApiNueva() {
+            if (state.rooms.length === 0) return alert('No hay cuartos para guardar');
+            const nombre = ($('#inp-nomCasa').value || 'Casa ' + new Date().toLocaleString('es-MX')).trim();
+            try {
+                const rCasa = await fetch(API.casas, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Nombre: nombre }) });
+                if (!rCasa.ok) throw new Error(await rCasa.text());
+                const casa = await rCasa.json(); const casaId = casa.id ?? casa.Id;
+                await crearHabitacionesPara(casaId);
+                guardarDisenoLocal(casaId);
+                await listarCasas();
+                state.casaSeleccionada = { id: casaId, nombre: nombre };
+                alert('Guardado correctamente (Casa #' + casaId + ')');
+            } catch (err) { alert('Error guardando: ' + err.message); }
+        }
+        async function crearHabitacionesPara(casaId) {
+            for (const r of state.rooms) {
+                const body = { CasaId: casaId, Nombre: r.name, Ancho: +(r.w / state.scale).toFixed(2), Largo: +(r.h / state.scale).toFixed(2) };
+                const rr = await fetch(API.habs, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                if (!rr.ok) throw new Error(await rr.text());
+            }
+        }
+        async function listarCasas() {
+            const tb = $('#tb-casas');
+            tb.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center">Cargando…</td></tr>`;
+            try {
+                const r = await fetch(API.casas); const data = await r.json();
+                if (!Array.isArray(data) || !data.length) { tb.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center">Sin casas</td></tr>`; return; }
+                tb.innerHTML = '';
+                data.forEach(c => {
+                    const id = c.id ?? c.Id; const nombre = c.nombre ?? c.Nombre ?? '';
+                    const area = c.areaTotalM2 ?? c.AreaTotalM2 ?? 0;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+            <td>${id}</td>
+            <td class="small">${nombre}</td>
+            <td class="right">${fmt(area)}</td>
+            <td class="right">
+              <button class="btn" style="padding:4px 8px" onclick="cargarCasa(${id}, '${(nombre || '').replace(/'/g, "\\'")}')">Cargar</button>
+              <button class="btn danger" style="padding:4px 8px" onclick="eliminarCasa(${id})">Borrar</button>
+            </td>`;
+                    tb.appendChild(tr);
+                });
+            } catch { tb.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center;color:#fca5a5">Error listando casas</td></tr>`; }
+        }
+        async function cargarCasa(id, nombre) {
+            // 1) Intento: diseño completo desde localStorage
+            const local = localStorage.getItem('plano_' + id);
+            if (local) {
+                try {
+                    const j = JSON.parse(local);
+                    state.scale = Number(j.meta?.scale || state.scale); $('#inp-scale').value = state.scale;
+                    state.altura = Number(j.meta?.altura || state.altura); $('#inp-altura').value = state.altura;
+                    state.cobertura = Number(j.meta?.cobertura || state.cobertura); $('#inp-cobertura').value = state.cobertura;
+                    state.manos = Number(j.meta?.manos || state.manos); $('#inp-manos').value = state.manos;
+                    const S = state.scale;
+                    state.rooms = (j.rooms || []).map((r, i) => ({ id: ++seq, name: r.name || `Hab ${i + 1}`, x: Math.round((r.x || 0) * S), y: Math.round((r.y || 0) * S), w: Math.round((r.w || 3) * S), h: Math.round((r.h || 3) * S) }));
+                    state.doors = (j.doors || []).map(d => ({ x: Math.round((d.x || 0) * S), y: Math.round((d.y || 0) * S), w: Math.round((d.w || 1) * S), h: Math.round((d.h || 2) * S) }));
+                    state.windows = (j.windows || []).map(w => ({ x: Math.round((w.x || 0) * S), y: Math.round((w.y || 0) * S), w: Math.round((w.w || 1) * S), h: Math.round((w.h || 1) * S) }));
+                    state.casaSeleccionada = { id, nombre };
+                    refreshBadges(); recompute(); draw(); snapshotNow({ push: true }); return;
+                } catch {/* sigue con API */ }
+            }
+            // 2) Fallback: solo habitaciones desde API
+            try {
+                const r = await fetch(`${API.habs}?casaId=${id}`); const data = await r.json();
+                const S = state.scale; let px = 20, py = 20, filaH = 0;
+                state.rooms = []; state.doors = []; state.windows = [];
+                data.forEach((h, i) => {
+                    const w = Math.max(1, Number(h.ancho ?? h.Ancho)) * S;
+                    const hh = Math.max(1, Number(h.largo ?? h.Largo)) * S;
+                    if (px + w > board.width - 20) { px = 20; py += filaH + 20; filaH = 0; }
+                    state.rooms.push({ id: ++seq, name: h.nombre ?? h.Nombre ?? `Hab ${i + 1}`, x: px, y: py, w, h: hh });
+                    px += w + 20; filaH = Math.max(filaH, hh);
+                });
+                state.casaSeleccionada = { id, nombre };
+                recompute(); draw(); snapshotNow({ push: true });
+            } catch { alert('No se pudo cargar la casa'); }
+        }
+        async function eliminarCasa(id) {
+            if (!confirm('¿Eliminar la casa y sus habitaciones?')) return;
+            try {
+                const r = await fetch(`${API.casas}/${id}`, { method: 'DELETE' });
+                if (!r.ok) throw new Error(await r.text());
+                localStorage.removeItem('plano_' + id);
+                if (state.casaSeleccionada && state.casaSeleccionada.id === id) { state.casaSeleccionada = null; }
+                await listarCasas();
+                alert('Casa eliminada');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+        async function actualizarCasaSeleccionada() {
+            const sel = state.casaSeleccionada;
+            if (!sel) { return alert('Selecciona una casa de la lista primero'); }
+            if (state.rooms.length === 0) return alert('No hay cuartos en el lienzo');
+            if (!confirm(`Esto reemplazará las habitaciones de "${sel.nombre}"`)) return;
+            try {
+                const r = await fetch(`${API.habs}?casaId=${sel.id}`); const data = await r.json();
+                for (const h of data) {
+                    const hid = h.id ?? h.Id;
+                    await fetch(`${API.habs}/${hid}`, { method: 'DELETE' });
+                }
+                await crearHabitacionesPara(sel.id);
+                guardarDisenoLocal(sel.id);
+                await listarCasas();
+                alert('Casa actualizada');
+            } catch (err) { alert('Error actualizando: ' + err.message); }
+        }
+        function guardarDisenoLocal(casaId) {
+            const data = {
+                meta: { scale: state.scale, altura: state.altura, cobertura: state.cobertura, manos: state.manos },
+                rooms: state.rooms.map(r => ({ name: r.name, x: +(r.x / state.scale).toFixed(2), y: +(r.y / state.scale).toFixed(2), w: +(r.w / state.scale).toFixed(2), h: +(r.h / state.scale).toFixed(2) })),
+                doors: state.doors.map(d => ({ x: +(d.x / state.scale).toFixed(2), y: +(d.y / state.scale).toFixed(2), w: +(d.w / state.scale).toFixed(2), h: +(d.h / state.scale).toFixed(2) })),
+                windows: state.windows.map(w => ({ x: +(w.x / state.scale).toFixed(2), y: +(w.y / state.scale).toFixed(2), w: +(w.w / state.scale).toFixed(2), h: +(w.h / state.scale).toFixed(2) }))
+            };
+            localStorage.setItem('plano_' + casaId, JSON.stringify(data));
+        }
+
+        /* =======================
+           Undo/Redo + Autosave
+        ======================= */
+        const HISTORY = []; const REDO = []; let lastSig = null;
+        function deep(o) { return JSON.parse(JSON.stringify(o)); }
+        function snapshotNow(opt = { push: true }) {
+            const snap = {
+                meta: { scale: state.scale, altura: state.altura, cobertura: state.cobertura, manos: state.manos },
+                rooms: deep(state.rooms), doors: deep(state.doors), windows: deep(state.windows)
+            };
+            const sig = JSON.stringify(snap);
+            if (sig === lastSig) return;
+            lastSig = sig;
+            if (opt.push) { HISTORY.push(snap); REDO.length = 0; }
+            try { localStorage.setItem('autosave_current', sig); flashSaved(); } catch { }
+        }
+        function applySnapshot(snap) {
+            if (!snap) return;
+            state.scale = snap.meta?.scale ?? state.scale;
+            state.altura = snap.meta?.altura ?? state.altura;
+            state.cobertura = snap.meta?.cobertura ?? state.cobertura;
+            state.manos = snap.meta?.manos ?? state.manos;
+            state.rooms = deep(snap.rooms || []);
+            state.doors = deep(snap.doors || []);
+            state.windows = deep(snap.windows || []);
+            // refrescar inputs
+            $('#inp-scale').value = state.scale; $('#inp-altura').value = state.altura;
+            $('#inp-cobertura').value = state.cobertura; $('#inp-manos').value = state.manos;
+            state.sel = null; const t = $('#sel-type'); if (t) t.textContent = '—';
+            recompute(); draw();
+        }
+        function undo() { if (HISTORY.length < 2) return; const cur = HISTORY.pop(); REDO.push(cur); const prev = HISTORY[HISTORY.length - 1]; applySnapshot(prev); lastSig = JSON.stringify(prev); }
+        function redo() { if (!REDO.length) return; const next = REDO.pop(); HISTORY.push(next); applySnapshot(next); lastSig = JSON.stringify(next); }
+
+        /* =======================
+           Eventos UI
+        ======================= */
+        function refreshBadges() {
+            $('#badge-scale').textContent = `1 m = ${state.scale} px`;
+            $('#badge-altura').textContent = `Altura muro: ${state.altura} m`;
+        }
+        document.getElementById('btn-add-room').onclick = addRoom;
+        document.getElementById('btn-add-door').onclick = addDoor;
+        document.getElementById('btn-add-window').onclick = addWindow;
+        document.getElementById('btn-save').onclick = saveToApiNueva;
+        document.getElementById('btn-replace').onclick = actualizarCasaSeleccionada;
+        document.getElementById('btn-export').onclick = exportJSON;
+        document.getElementById('btn-export-png').onclick = exportPNG;
+        document.getElementById('btn-import').onclick = () => document.getElementById('file-import').click();
+        document.getElementById('file-import').addEventListener('change', e => { if (e.target.files?.length) importJSON(e.target.files[0]); e.target.value = ''; });
+        document.getElementById('btn-clear').onclick = clearAll;
+        document.getElementById('btn-undo').onclick = undo;
+        document.getElementById('btn-redo').onclick = redo;
+
+        document.getElementById('inp-scale').addEventListener('change', e => { state.scale = Math.max(5, Number(e.target.value) || 40); refreshBadges(); recompute(); draw(); snapshotNow({ push: true }); });
+        document.getElementById('inp-altura').addEventListener('change', e => { state.altura = Math.max(1.5, Number(e.target.value) || 2.6); refreshBadges(); recompute(); snapshotNow({ push: true }); });
+        document.getElementById('inp-cobertura').addEventListener('change', e => { state.cobertura = Math.max(1, Number(e.target.value) || 10); recompute(); snapshotNow({ push: true }); });
+        document.getElementById('inp-manos').addEventListener('change', e => { state.manos = Math.max(1, Number(e.target.value) || 2); recompute(); snapshotNow({ push: true }); });
+        document.getElementById('chk-snap').addEventListener('change', e => { state.snap = !!e.target.checked; snapshotNow({ push: true }); });
+
+        /* =======================
+           Init (+ restaurar autosave si vacío)
+        ======================= */
+        function init() {
+            board.width = document.getElementById('stage').clientWidth;
+            board.height = document.getElementById('stage').clientHeight;
+            refreshBadges(); recompute(); draw(); listarCasas();
+            // primer snapshot
+            snapshotNow({ push: true });
+            // restaurar autosave si no hay nada
+            try {
+                const raw = localStorage.getItem('autosave_current');
+                const empty = !state.rooms.length && !state.doors.length && !state.windows.length;
+                if (raw && empty) {
+                    const snap = JSON.parse(raw);
+                    HISTORY.length = 0; REDO.length = 0; applySnapshot(snap); HISTORY.push(snap); lastSig = JSON.stringify(snap); flashSaved();
+                }
+            } catch { }
+        }
+        init();
+    </script>
+</body>
+</html>
